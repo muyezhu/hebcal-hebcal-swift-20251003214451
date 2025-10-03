@@ -1,0 +1,16 @@
+{
+  "object": {
+    "pins": [
+      {
+        "package": "SunCalc",
+        "repositoryURL": "https://github.com/Timac/SunCalc.git",
+        "state": {
+          "branch": null,
+          "revision": "72931128f7f55fbf95d403ee7f02d263b8f62946",
+          "version": "1.0.0"
+        }
+      }
+    ]
+  },
+  "version": 1
+}

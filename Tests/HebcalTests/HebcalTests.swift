@@ -1,3 +1,4 @@
+    import SunCalc
     import XCTest
     @testable import Hebcal
 
@@ -202,6 +203,82 @@
             for i in 0...actual.count-1 {
                 XCTAssertEqual(actual[i], expected[i])
             }
+        }
+
+        func testShabbatTimesNewYork() throws {
+            let timeZoneIdentifier = "America/New_York"
+            guard let timeZone = TimeZone(identifier: timeZoneIdentifier) else {
+                XCTFail("Unable to load timezone")
+                return
+            }
+
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+
+            let shabbatDate = calendar.date(from: DateComponents(year: 2023, month: 8, day: 12))!
+            let times = try ShabbatTimesCalculator.calculate(
+                for: shabbatDate,
+                latitude: 40.7128,
+                longitude: -74.0060,
+                timeZoneIdentifier: timeZoneIdentifier
+            )
+
+            XCTAssertEqual(times.usedJerusalemCandleLighting, false)
+            XCTAssertEqual(times.candleLighting.timeIntervalSince(times.fridaySunset), -18 * 60, accuracy: 1)
+
+            let saturdaySunset = times.saturdaySunset
+
+            let mediumStars = try XCTUnwrap(times.havdalahTimes[.threeMediumStars])
+            let mediumAltitude = SunCalc.getSunPosition(
+                timeAndDate: mediumStars,
+                latitude: times.latitude,
+                longitude: times.longitude
+            ).altitude * 180 / Double.pi
+            XCTAssertEqual(mediumAltitude, -7.0 - (5.0 / 60.0), accuracy: 0.1)
+
+            let smallStars = try XCTUnwrap(times.havdalahTimes[.threeSmallStars])
+            let smallAltitude = SunCalc.getSunPosition(
+                timeAndDate: smallStars,
+                latitude: times.latitude,
+                longitude: times.longitude
+            ).altitude * 180 / Double.pi
+            XCTAssertEqual(smallAltitude, -8.5, accuracy: 0.1)
+
+            let fiftyMinutes = try XCTUnwrap(times.havdalahTimes[.fiftyMinutes])
+            XCTAssertEqual(fiftyMinutes.timeIntervalSince(saturdaySunset), 50 * 60, accuracy: 1)
+
+            let rabbeinuTam = try XCTUnwrap(times.havdalahTimes[.rabbeinuTam])
+            XCTAssertEqual(rabbeinuTam.timeIntervalSince(saturdaySunset), 72 * 60, accuracy: 1)
+        }
+
+        func testShabbatTimesJerusalem() throws {
+            let timeZoneIdentifier = "Asia/Jerusalem"
+            guard let timeZone = TimeZone(identifier: timeZoneIdentifier) else {
+                XCTFail("Unable to load timezone")
+                return
+            }
+
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+
+            let shabbatDate = calendar.date(from: DateComponents(year: 2023, month: 8, day: 12))!
+            let times = try ShabbatTimesCalculator.calculate(
+                for: shabbatDate,
+                latitude: 31.7683,
+                longitude: 35.2137,
+                timeZoneIdentifier: timeZoneIdentifier
+            )
+
+            XCTAssertTrue(times.usedJerusalemCandleLighting)
+            XCTAssertEqual(times.candleLighting.timeIntervalSince(times.fridaySunset), -40 * 60, accuracy: 1)
+
+            let mediumStars = try XCTUnwrap(times.havdalahTimes[.threeMediumStars])
+            let altitude = SunCalc.getSunPosition(
+                timeAndDate: mediumStars,
+                latitude: times.latitude,
+                longitude: times.longitude
+            ).altitude * 180 / Double.pi
+            XCTAssertEqual(altitude, -7.0 - (5.0 / 60.0), accuracy: 0.1)
         }
 
         func testModernFriSatMovetoThu() {
